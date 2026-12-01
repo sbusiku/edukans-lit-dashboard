@@ -47,12 +47,14 @@ def _env(name):
     return v
 
 
-def _call(method, url, body=None, token=None, allow_404=False):
+def _call(method, url, body=None, token=None, allow_404=False, headers=None):
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", "Bearer " + token)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             raw = resp.read().decode("utf-8")
@@ -67,8 +69,10 @@ def _call(method, url, body=None, token=None, allow_404=False):
 
 def sign_in():
     url = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + _env("FIREBASE_API_KEY")
+    # The browser key is restricted to our website addresses in Google Cloud, so identify as the website.
     out = _call("POST", url, {"email": _env("FIREBASE_SYNC_EMAIL"),
-                              "password": _env("FIREBASE_SYNC_PASSWORD"), "returnSecureToken": True})
+                              "password": _env("FIREBASE_SYNC_PASSWORD"), "returnSecureToken": True},
+                headers={"Referer": "https://sbusiku.github.io/"})
     return out["idToken"]
 
 
